@@ -1,0 +1,17 @@
+{
+  "first_delivery": {
+    "email": "anna@example-agency.de",
+    "message": "Please call me about automation.",
+    "name": "Anna Berger"
+  },
+  "new_inquiry_same_email": {
+    "email": "anna@example-agency.de",
+    "message": "I have a second project.",
+    "name": "Anna Berger"
+  },
+  "webhook_retry": {
+    "email": "anna@example-agency.de",
+    "message": "Please call me about automation.",
+    "name": "Anna Berger"
+  }
+}
