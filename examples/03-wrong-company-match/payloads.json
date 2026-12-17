@@ -1,0 +1,14 @@
+{
+  "consulting_lead": {
+    "email": "max@nordwind-consulting.example",
+    "name": "Max Weber"
+  },
+  "logistics_lead": {
+    "email": "mia@nordwind-logistics.example",
+    "name": "Mia Klein"
+  },
+  "unknown_lead": {
+    "email": "sam@unknown.example",
+    "name": "Sam Ortiz"
+  }
+}
