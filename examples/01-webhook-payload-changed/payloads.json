@@ -1,0 +1,21 @@
+{
+  "invalid_payload": {
+    "contact": {
+      "company": "Example Agency GmbH",
+      "email": "not-an-email",
+      "full_name": "Anna Berger"
+    }
+  },
+  "new_payload": {
+    "contact": {
+      "company": "Example Agency GmbH",
+      "email": "ANNA@example-agency.de",
+      "full_name": "Anna Berger"
+    }
+  },
+  "old_payload": {
+    "company": "Example Agency GmbH",
+    "email": "ANNA@example-agency.de",
+    "name": "Anna Berger"
+  }
+}
