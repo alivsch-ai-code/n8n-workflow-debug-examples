@@ -1,0 +1,411 @@
+{
+  "name": "05 Social content pipeline with LLM choice and approval",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "social-content-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "84fdb3cd-85dc-5742-8211-7d0e4f709a8a",
+      "name": "Idea Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nreturn [{ json: {\n  campaign_id: body.campaign_id ?? `cmp_${Date.now()}`,\n  source: body.source ?? 'web_form',\n  topic: String(body.topic ?? '').trim(),\n  audience: body.audience ?? '',\n  goal: body.goal ?? 'awareness',\n  language: body.language ?? 'de',\n  tone: body.tone ?? 'direct_expert',\n  platforms: body.platforms ?? []\n}}];"
+      },
+      "id": "eb5719fa-4586-56e2-bdba-5ffc12d0cec7",
+      "name": "Normalize Idea",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const idea = $input.first().json;\nconst relevance = idea.relevance ?? 8;\nconst timeliness = idea.timeliness ?? 7;\nconst audienceFit = idea.audience_fit ?? 8;\nconst effort = idea.effort ?? 4;\nconst score = relevance * 3 + timeliness * 2 + audienceFit * 3 + (10 - effort) * 2;\nreturn [{ json: { ...idea, score, status: score >= 60 ? 'selected' : 'review' } }];"
+      },
+      "id": "5336b0b5-0c13-5e30-acfc-9e7908e00a07",
+      "name": "Score and Deduplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1020,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/approval-gateway/request",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "4cc7e2eb-9238-5eb1-a7e4-718c36f04472",
+      "name": "Ask User in Slack WhatsApp Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {
+          "webhookSuffix": "wait-for-user-llm-choice"
+        }
+      },
+      "id": "64476051-6fb4-54b2-8da9-11edb8a9ef0a",
+      "name": "Wait for User LLM Choice",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const choice = $input.first().json;\nconst providers = {\n  openai: 'https://api.openai.com/v1/responses',\n  anthropic: 'https://api.anthropic.com/v1/messages',\n  gemini: 'https://generativelanguage.googleapis.com/v1beta/models',\n  ollama: 'http://localhost:11434/api/generate'\n};\nconst provider = String(choice.llm_provider ?? 'openai').toLowerCase();\nif (!providers[provider]) throw new Error(`Unsupported LLM provider: ${provider}`);\nreturn [{ json: {\n  ...choice,\n  llm_provider: provider,\n  llm_profile: choice.llm_profile ?? 'balanced',\n  llm_endpoint: providers[provider],\n  prompt_version: 'social-v1'\n}}];"
+      },
+      "id": "e53c8bb7-6ee6-50f0-a96e-277fbc987792",
+      "name": "LLM Router User Choice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.llm_endpoint }}",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "44318238-9cae-5640-b6e1-1c6a6382e881",
+      "name": "Generate With Selected LLM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const generated = $input.first().json;\nconst platforms = generated.platforms?.length ? generated.platforms : [\"instagram\", \"facebook\", \"threads\", \"whatsapp\", \"messenger\", \"tiktok\", \"youtube\", \"linkedin\", \"x\", \"pinterest\", \"reddit\", \"telegram\", \"discord\", \"slack\", \"bluesky\", \"mastodon\", \"twitch\", \"snapchat\"];\nreturn platforms.map(platform => ({ json: {\n  campaign_id: generated.campaign_id,\n  platform,\n  variant_version: generated.variant_version ?? 1,\n  idempotency_key: `${generated.campaign_id}:${platform}:v${generated.variant_version ?? 1}`,\n  text: generated.generated_text ?? '',\n  media_brief: generated.media_brief ?? '',\n  status: 'awaiting_approval'\n} }));"
+      },
+      "id": "44be6317-f84a-58df-99ee-21450046c6c9",
+      "name": "Create Platform Variants",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/approval-gateway/preview",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "ce877915-216e-51d4-8c77-7ad91c0f7ab3",
+      "name": "Send Preview for Approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {
+          "webhookSuffix": "wait-for-human-approval"
+        }
+      },
+      "id": "517e20c4-b7d5-5f5a-a13c-8812c994608f",
+      "name": "Wait for Human Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const decision = $input.first().json;\nconst allowed = ['approve', 'edit', 'regenerate', 'schedule', 'reject'];\nif (!allowed.includes(decision.action)) throw new Error(`Unsupported approval action: ${decision.action}`);\nreturn [{ json: { ...decision, approved: ['approve', 'schedule'].includes(decision.action) } }];"
+      },
+      "id": "bbe2ca98-74fc-559b-b51a-7e92e0fb6763",
+      "name": "Validate Approval Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/social-adapters/publish",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "3b7c4e86-a540-51a8-9dc8-29c967e5fd41",
+      "name": "Publish via Platform Adapter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Publish Jobs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "39a549b2-930b-5f28-aa1f-57b6dbe3e263",
+      "name": "Log Publish Results",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/approval-gateway/notify",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "c734e564-f80e-529d-a76b-75ed20e782dd",
+      "name": "Notify Slack and WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Idea Intake": {
+      "main": [
+        [
+          {
+            "node": "Normalize Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Idea": {
+      "main": [
+        [
+          {
+            "node": "Score and Deduplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score and Deduplicate": {
+      "main": [
+        [
+          {
+            "node": "Ask User in Slack WhatsApp Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask User in Slack WhatsApp Telegram": {
+      "main": [
+        [
+          {
+            "node": "Wait for User LLM Choice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for User LLM Choice": {
+      "main": [
+        [
+          {
+            "node": "LLM Router User Choice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Router User Choice": {
+      "main": [
+        [
+          {
+            "node": "Generate With Selected LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate With Selected LLM": {
+      "main": [
+        [
+          {
+            "node": "Create Platform Variants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Platform Variants": {
+      "main": [
+        [
+          {
+            "node": "Send Preview for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Preview for Approval": {
+      "main": [
+        [
+          {
+            "node": "Wait for Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Validate Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Publish via Platform Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish via Platform Adapter": {
+      "main": [
+        [
+          {
+            "node": "Log Publish Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Publish Results": {
+      "main": [
+        [
+          {
+            "node": "Notify Slack and WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "saveDataErrorExecution": "all"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

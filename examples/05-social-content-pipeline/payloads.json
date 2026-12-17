@@ -1,0 +1,40 @@
+{
+  "approval": {
+    "action": "approve",
+    "channel": "whatsapp",
+    "schedule_at": "2026-12-18T09:00:00+01:00",
+    "variant_version": 3
+  },
+  "idea_intake": {
+    "audience": "agency owners and operations managers",
+    "goal": "lead_generation",
+    "language": "de",
+    "platforms": [
+      "linkedin",
+      "instagram",
+      "threads",
+      "x",
+      "youtube",
+      "tiktok",
+      "whatsapp",
+      "telegram"
+    ],
+    "source": "slack",
+    "tone": "direct_expert",
+    "topic": "Why duplicate webhook retries create duplicate CRM leads"
+  },
+  "publish_result": {
+    "campaign_id": "cmp_2026_12_17_001",
+    "idempotency_key": "cmp_2026_12_17_001:linkedin:v3",
+    "platform": "linkedin",
+    "status": "published",
+    "url": "https://www.linkedin.com/feed/update/example"
+  },
+  "user_llm_choice": {
+    "allow_fallback": false,
+    "generate_image": true,
+    "generate_video_script": true,
+    "profile": "balanced",
+    "provider": "anthropic"
+  }
+}

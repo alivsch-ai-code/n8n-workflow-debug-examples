@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="n8n Workflow Debugging und Social Content Automation: reproduzierbare Fehlerfälle, menschliche Freigabe, plattformspezifisches Publishing und ehrliche API-Grenzen.">
+  <title>n8n Workflow Debug & Social Content Automation</title>
+  <style>
+    :root{
+      --bg:#070a12; --bg2:#0b1020; --panel:rgba(255,255,255,.055); --panel2:rgba(255,255,255,.085);
+      --line:rgba(255,255,255,.13); --text:#f5f7ff; --muted:#aeb8d3; --soft:#7f8cab;
+      --cyan:#38e1ff; --violet:#8b7cff; --pink:#ff6ec7; --green:#45e6a8; --amber:#ffc857; --red:#ff7a7a;
+      --radius:24px; --shadow:0 24px 70px rgba(0,0,0,.38); --max:1220px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(900px 520px at 12% -5%,rgba(56,225,255,.18),transparent 60%),radial-gradient(850px 560px at 92% 4%,rgba(255,110,199,.14),transparent 58%),linear-gradient(180deg,var(--bg),var(--bg2) 42%,#060812);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.62}
+    a{color:var(--cyan);text-decoration:none} a:hover{text-decoration:underline}
+    .wrap{width:min(var(--max),calc(100% - 40px));margin:auto}
+    .skip{position:absolute;left:-999px;top:12px;background:#fff;color:#000;padding:10px 14px;border-radius:10px;z-index:99}.skip:focus{left:12px}
+    header{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);background:rgba(7,10,18,.78);border-bottom:1px solid var(--line)}
+    nav{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:flex;align-items:center;gap:12px;color:var(--text);font-weight:800;letter-spacing:-.02em}.brand:hover{text-decoration:none}
+    .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--violet),var(--pink));box-shadow:0 10px 28px rgba(139,124,255,.35)}
+    .navlinks{display:flex;gap:20px;flex-wrap:wrap;justify-content:flex-end}.navlinks a{color:var(--muted);font-size:.94rem;font-weight:650}.navlinks a:hover{color:#fff;text-decoration:none}
+    section{padding:92px 0;scroll-margin-top:82px}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;color:#c9f7ff;background:rgba(56,225,255,.09);border:1px solid rgba(56,225,255,.25);border-radius:999px;padding:7px 12px;font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 18px var(--green)}
+    h1,h2,h3{line-height:1.08;letter-spacing:-.035em;margin:0} h1{font-size:clamp(2.75rem,7vw,6.2rem);max-width:980px;margin-top:24px} h2{font-size:clamp(2.1rem,4.5vw,3.7rem);max-width:880px} h3{font-size:1.35rem}
+    .gradient{background:linear-gradient(92deg,#fff 5%,var(--cyan) 38%,var(--violet) 68%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{font-size:clamp(1.08rem,2vw,1.35rem);color:var(--muted);max-width:850px;margin:26px 0 0}
+    .hero{padding:104px 0 78px;position:relative;overflow:hidden}
+    .hero-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:54px;align-items:center}
+    .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:14px 21px;color:var(--text);font-weight:800;background:rgba(255,255,255,.06);transition:.2s}.btn:hover{text-decoration:none;transform:translateY(-2px);border-color:rgba(255,255,255,.32)}
+    .btn.primary{background:linear-gradient(135deg,var(--cyan),var(--violet));color:#06101d;border:0;box-shadow:0 16px 38px rgba(56,225,255,.22)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:42px}.stat{border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:18px;padding:18px}.stat strong{display:block;font-size:1.55rem}.stat span{color:var(--muted);font-size:.9rem}
+    .console{border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.035));border-radius:28px;padding:24px;box-shadow:var(--shadow);transform:rotate(1deg)}
+    .console-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;color:var(--muted);font-size:.86rem}.dots{display:flex;gap:7px}.dots i{width:10px;height:10px;border-radius:50%;background:#ff6b6b}.dots i:nth-child(2){background:var(--amber)}.dots i:nth-child(3){background:var(--green)}
+    .flow-mini{display:grid;gap:12px}.flow-row{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.18)}.flow-row b{font-size:.98rem}.flow-row span{display:block;color:var(--muted);font-size:.86rem;line-height:1.35}
+    .icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;background:rgba(56,225,255,.12);color:var(--cyan);border:1px solid rgba(56,225,255,.2)} .icon svg{width:22px;height:22px}
+    .section-head{display:flex;justify-content:space-between;gap:36px;align-items:end;margin-bottom:38px}.section-head p{color:var(--muted);max-width:520px;margin:0}
+    .grid{display:grid;gap:20px}.grid.two{grid-template-columns:repeat(2,1fr)}.grid.three{grid-template-columns:repeat(3,1fr)}.grid.four{grid-template-columns:repeat(4,1fr)}
+    .card{border:1px solid var(--line);background:linear-gradient(165deg,var(--panel2),var(--panel));border-radius:var(--radius);padding:26px;box-shadow:0 16px 44px rgba(0,0,0,.18)}
+    .card p{color:var(--muted)} .card ul{color:var(--muted);padding-left:20px}.card li{margin:7px 0}
+    .tag{display:inline-block;padding:5px 9px;border-radius:999px;font-size:.76rem;font-weight:850;letter-spacing:.05em;text-transform:uppercase;background:rgba(139,124,255,.16);color:#cfc8ff;border:1px solid rgba(139,124,255,.28)}
+    .case-num{font-size:.82rem;color:var(--cyan);font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+    .case h3{margin:12px 0 18px}.case dl{display:grid;gap:13px;margin:0}.case dt{font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.09em;color:#fff}.case dd{margin:2px 0 0;color:var(--muted)}
+    .case .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px;font-weight:750;font-size:.92rem}
+    .callout{border:1px solid rgba(255,200,87,.32);background:rgba(255,200,87,.08);border-radius:20px;padding:20px 22px;color:#ffe2a1}.callout strong{color:#fff}
+    .workflow-shell{border:1px solid var(--line);border-radius:30px;background:rgba(255,255,255,.04);padding:26px;box-shadow:var(--shadow)}
+    .steps{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;align-items:stretch}
+    .step{position:relative;border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--muted);border-radius:18px;padding:16px 11px;min-height:132px;cursor:pointer;text-align:left;font:inherit;transition:.2s}
+    .step:hover,.step:focus-visible{border-color:rgba(56,225,255,.55);color:#fff;outline:none;transform:translateY(-2px)}
+    .step.active{background:linear-gradient(160deg,rgba(56,225,255,.18),rgba(139,124,255,.18));border-color:var(--cyan);color:#fff}
+    .step .n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);font-weight:900;margin-bottom:12px}.step.active .n{background:var(--cyan);color:#06101d}
+    .step b{display:block;font-size:.9rem;line-height:1.25}.step span{display:block;font-size:.76rem;line-height:1.35;margin-top:6px}
+    .step:not(:last-child)::after{content:"";position:absolute;right:-11px;top:50%;width:10px;height:2px;background:linear-gradient(90deg,var(--cyan),transparent);z-index:2}
+    .detail{margin-top:20px;border:1px solid rgba(56,225,255,.24);background:linear-gradient(145deg,rgba(56,225,255,.09),rgba(139,124,255,.07));border-radius:22px;padding:26px;display:grid;grid-template-columns:.85fr 1.15fr;gap:28px}
+    .detail p{color:var(--muted);margin:10px 0 0}.detail ul{margin:0;padding-left:20px;color:var(--muted)}.detail li{margin:7px 0}
+    .architecture{margin-top:24px;border:1px solid var(--line);border-radius:24px;padding:22px;background:#090e1b;overflow:auto}
+    .architecture svg{min-width:980px;width:100%;height:auto;display:block}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+    .tab,.filter{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);padding:11px 16px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}.tab.active,.filter.active{background:#fff;color:#0a0f1d;border-color:#fff}
+    .tab-panel{display:none}.tab-panel.active{display:block}
+    .phone{max-width:520px;margin:auto;border:1px solid rgba(255,255,255,.18);border-radius:34px;padding:18px;background:#0a0f1d;box-shadow:var(--shadow)}
+    .bubble{background:#182238;border:1px solid var(--line);border-radius:20px 20px 20px 6px;padding:17px;margin:12px 0;color:#e8edff}.bubble small{color:var(--soft)}
+    .quick{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.quick span{border:1px solid rgba(56,225,255,.35);color:#bff4ff;border-radius:999px;padding:8px 12px;font-size:.88rem;font-weight:750}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .search{background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;border-radius:999px;padding:12px 17px;min-width:min(340px,100%);font:inherit}.search::placeholder{color:var(--soft)}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.035)}
+    table{width:100%;border-collapse:collapse;min-width:1180px} th,td{padding:17px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)} th{position:sticky;top:0;background:#10172a;color:#fff;font-size:.82rem;text-transform:uppercase;letter-spacing:.07em;z-index:1} td{color:var(--muted);font-size:.94rem} td:first-child{color:#fff;font-weight:850;white-space:nowrap} tr:last-child td{border-bottom:0} tbody tr:hover{background:rgba(255,255,255,.035)}
+    .badge{display:inline-block;border-radius:999px;padding:4px 9px;font-size:.76rem;font-weight:900;white-space:nowrap}.high{background:rgba(69,230,168,.14);color:#8ff5c9;border:1px solid rgba(69,230,168,.3)}.medium{background:rgba(255,200,87,.13);color:#ffd98a;border:1px solid rgba(255,200,87,.3)}.low{background:rgba(255,122,122,.12);color:#ffb0b0;border:1px solid rgba(255,122,122,.3)}
+    .price{position:relative}.price.featured{border-color:rgba(56,225,255,.55);background:linear-gradient(165deg,rgba(56,225,255,.14),rgba(139,124,255,.1))}.amount{font-size:2.7rem;font-weight:900;letter-spacing:-.05em;margin:14px 0}.amount span{font-size:1rem;color:var(--muted);letter-spacing:0}
+    details{border:1px solid var(--line);border-radius:18px;padding:20px 22px;background:rgba(255,255,255,.04)} details+details{margin-top:12px} summary{cursor:pointer;font-weight:850} details p{color:var(--muted)}
+    footer{border-top:1px solid var(--line);padding:44px 0;color:var(--soft)}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:1050px){.hero-grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(3,1fr)}.step::after{display:none}.grid.four{grid-template-columns:repeat(2,1fr)}.grid.three{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:16px}}
+    @media(max-width:720px){.wrap{width:calc(100% - 28px)}nav{align-items:flex-start;padding:14px 0}.navlinks{display:none}section{padding:64px 0}.hero{padding-top:70px}.grid.two,.grid.four,.stats{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.step{min-height:auto}.detail{grid-template-columns:1fr}.console{transform:none}.workflow-shell{padding:16px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header>
+  <div class="wrap">
+    <nav aria-label="Hauptnavigation">
+      <a class="brand" href="#top"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12h4l2-6 3 12 2-6h3" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Automation, die nicht still scheitert</a>
+      <div class="navlinks">
+        <a href="#debug">Debug-Beispiele</a><a href="#social">Social Workflow</a><a href="#plattformen">Plattformen</a><a href="#architektur">Architektur</a><a href="#pakete">Pakete</a><a href="#faq">FAQ</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt">
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">n8n · APIs · Human Approval</span>
+        <h1>Kaputte Workflows reparieren. <span class="gradient">Content sicher automatisieren.</span></h1>
+        <p class="lead">Vom verlorenen Lead bis zur Social-Media-Pipeline: Ich baue und debugge Automatisierungen mit reproduzierbaren Tests, menschlicher Freigabe, Fehleralarmen und ehrlichen API-Grenzen – statt weiterer „AI-Agent für alles“-Versprechen.</p>
+        <div class="actions">
+          <a class="btn primary" href="#social">Social Workflow ansehen</a>
+          <a class="btn" href="#debug">4 Fehlerfälle prüfen</a>
+          <a class="btn" href="#plattformen">Plattform-Matrix</a>
+        </div>
+        <div class="stats" aria-label="Kernfakten">
+          <div class="stat"><strong>4</strong><span>reproduzierbare Debug-Fälle mit Broken/Fixed Workflows</span></div>
+          <div class="stat"><strong>18</strong><span>Plattformen und Kommunikationskanäle ehrlich eingeordnet</span></div>
+          <div class="stat"><strong>1 Klick</strong><span>Freigabe, Editieren oder Neu generieren via Slack, WhatsApp oder Telegram</span></div>
+        </div>
+      </div>
+      <aside class="console" aria-label="Beispiel einer Freigabe">
+        <div class="console-top"><span>Freigabe-Queue · Entwurf #184</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="flow-mini">
+          <div class="flow-row"><span class="icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div><b>Idee erkannt</b><span>Trend, Produkt-Update oder eigener Themenvorschlag</span></div></div>
+          <div class="flow-row"><span class="icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H8l-4 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><div><b>LLM nach Wahl</b><span>OpenAI, Claude, Gemini oder lokales Ollama</span></div></div>
+          <div class="flow-row"><span class="icon"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Mensch entscheidet</b><span>Freigeben, bearbeiten, neu generieren oder ablehnen</span></div></div>
+          <div class="flow-row"><span class="icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Publish & lernen</b><span>Plattformvarianten, Kommentare, Analytics, Feedback</span></div></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="debug">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">Beweis statt Behauptung</span><h2>Vier Fehler, die in echten Automatisierungen Geld kosten</h2></div>
+        <p>Jeder Fall enthält einen absichtlich kaputten und einen reparierten n8n-Workflow, Beispiel-Payloads und klare Akzeptanztests. Alle Daten sind synthetisch.</p>
+      </div>
+      <div class="grid two">
+        <article class="card case">
+          <span class="case-num">Fall 01 · Webhook</span><h3>Payload geändert, Leads leer</h3>
+          <dl>
+            <div><dt>Symptom</dt><dd>Neue Leads landen in Sheets/CRM, aber Name, E-Mail und Firma sind leer. Die Ausführung ist trotzdem grün.</dd></div>
+            <div><dt>Ursache</dt><dd>Der Formularanbieter wechselte von flachen Feldern zu einem verschachtelten <code>contact</code>-Objekt. Das alte Mapping liest weiterhin <code>body.name</code>.</dd></div>
+            <div><dt>Fix</dt><dd>Alias-Mapping für alte und neue Payloads, Normalisierung, Validierung und HTTP 422 statt stiller Leerzeilen.</dd></div>
+            <div><dt>Test</dt><dd>Alte Payload funktioniert, neue Payload funktioniert, ungültige E-Mail schreibt nichts.</dd></div>
+          </dl>
+          <div class="links"><a href="../examples/01-webhook-payload-changed/README.md">Fallbeschreibung</a><a href="../examples/01-webhook-payload-changed/fixed.workflow.json">Fixed Workflow</a><a href="../examples/01-webhook-payload-changed/payloads.json">Payloads</a></div>
+        </article>
+        <article class="card case">
+          <span class="case-num">Fall 02 · Idempotenz</span><h3>Webhook-Retries erzeugen Duplikate</h3>
+          <dl>
+            <div><dt>Symptom</dt><dd>Dieselbe Anfrage erscheint zwei- oder dreimal im CRM. Sales kontaktiert denselben Lead mehrfach.</dd></div>
+            <div><dt>Ursache</dt><dd>Der Sender wiederholt die Zustellung, weil die erste Antwort zu langsam war. Der Workflow hängt jede Zustellung ungeprüft an.</dd></div>
+            <div><dt>Fix</dt><dd>Stabiler Idempotency Key aus normalisierter E-Mail und Nachricht, Duplikatprüfung vor dem Insert, eindeutige Antwort für Retries.</dd></div>
+            <div><dt>Test</dt><dd>Erste Zustellung erstellt einen Lead, identischer Retry keinen zweiten, neue Nachricht bleibt ein neuer Vorgang.</dd></div>
+          </dl>
+          <div class="links"><a href="../examples/02-duplicate-leads/README.md">Fallbeschreibung</a><a href="../examples/02-duplicate-leads/fixed.workflow.json">Fixed Workflow</a><a href="../examples/02-duplicate-leads/payloads.json">Payloads</a></div>
+        </article>
+        <article class="card case">
+          <span class="case-num">Fall 03 · Datenqualität</span><h3>Lead landet bei der falschen Firma</h3>
+          <dl>
+            <div><dt>Symptom</dt><dd>Ein Lead von <code>nordwind-consulting.example</code> wird Nordwind Logistics statt Nordwind Consulting zugeordnet.</dd></div>
+            <div><dt>Ursache</dt><dd>Fuzzy Matching nimmt den ersten Treffer mit gleichem Domain-Token. Ähnliche Firmennamen machen den Fehler plausibel.</dd></div>
+            <div><dt>Fix</dt><dd>Exaktes Domain-Matching, genau ein Treffer erforderlich, unbekannte oder mehrdeutige Fälle in eine Review Queue.</dd></div>
+            <div><dt>Test</dt><dd>Consulting- und Logistics-Domains matchen korrekt, unbekannte Domain wird nicht geraten.</dd></div>
+          </dl>
+          <div class="links"><a href="../examples/03-wrong-company-match/README.md">Fallbeschreibung</a><a href="../examples/03-wrong-company-match/fixed.workflow.json">Fixed Workflow</a><a href="../examples/03-wrong-company-match/payloads.json">Payloads</a></div>
+        </article>
+        <article class="card case">
+          <span class="case-num">Fall 04 · API</span><h3>Pagination und Rate Limits verlieren Daten</h3>
+          <dl>
+            <div><dt>Symptom</dt><dd>Der tägliche Import meldet Erfolg, importiert aber nur die ersten 100 Datensätze. HTTP 429 macht den Verlust unregelmäßig.</dd></div>
+            <div><dt>Ursache</dt><dd>Der Workflow ruft nur Seite 1 ab, folgt keinem <code>next_cursor</code>, wiederholt keine Rate-Limit-Fehler und alarmiert niemanden.</dd></div>
+            <div><dt>Fix</dt><dd>Cursor-Pagination bis zum Ende, Retry mit Wartezeit, Checkpoint mit Anzahl/Zeitpunkt und Fehleralarm nach erschöpften Versuchen.</dd></div>
+            <div><dt>Test</dt><dd>Alle Seiten genau einmal, ein 429 wird wiederholt, dauerhafter Fehler meldet Alarm statt Erfolg.</dd></div>
+          </dl>
+          <div class="links"><a href="../examples/04-pagination-rate-limit/README.md">Fallbeschreibung</a><a href="../examples/04-pagination-rate-limit/fixed.workflow.json">Fixed Workflow</a><a href="../examples/04-pagination-rate-limit/payloads.json">Payloads</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="social">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">Social Content Automation</span><h2>Von der Idee bis zum Lernen aus Reaktionen</h2></div>
+        <p>Kein vollautomatischer Spam-Bot: Das System sammelt, bewertet und erstellt Varianten. Ein Mensch gibt frei, bevor veröffentlicht wird. Klicken Sie auf einen Schritt für Details.</p>
+      </div>
+
+      <div class="workflow-shell">
+        <div class="steps" role="tablist" aria-label="Schritte des Social-Content-Workflows">
+          <button class="step active" role="tab" aria-selected="true" data-step="0"><span class="n">1</span><b>Idee erfassen</b><span>Trends, RSS, Produkt, Community</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="1"><span class="n">2</span><b>Auswahl & Scoring</b><span>Relevanz, Risiko, Aufwand</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="2"><span class="n">3</span><b>LLM wählen</b><span>Modell, Ton, Sprache, Budget</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="3"><span class="n">4</span><b>Varianten erzeugen</b><span>Text, Bild, Video, Hooks</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="4"><span class="n">5</span><b>Menschliche Freigabe</b><span>Slack, WhatsApp, Telegram, E-Mail</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="5"><span class="n">6</span><b>Plattform-Anpassung</b><span>Format, Länge, Hashtags, CTA</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="6"><span class="n">7</span><b>Publish / Schedule</b><span>API, Queue, Retry, Nachweis</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="7"><span class="n">8</span><b>Kommentare & DMs</b><span>Triage, Entwürfe, Eskalation</span></button>
+          <button class="step" role="tab" aria-selected="false" data-step="8"><span class="n">9</span><b>Analytics & Lernen</b><span>Was funktioniert wirklich?</span></button>
+        </div>
+        <div class="detail" id="stepDetail" aria-live="polite"></div>
+
+        <div class="architecture" aria-label="Technische Architektur als Diagramm">
+          <svg viewBox="0 0 1120 360" role="img" aria-labelledby="archTitle archDesc">
+            <title id="archTitle">Architektur der Social Content Automation</title>
+            <desc id="archDesc">Quellen und User-Eingaben fließen in n8n, dort über Scoring, LLM-Router und Freigabe in eine Queue, dann zu Plattform-APIs, Inbox und Analytics.</desc>
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#38e1ff"/><stop offset="1" stop-color="#8b7cff"/></linearGradient>
+              <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#38e1ff"/></marker>
+            </defs>
+            <g font-family="Inter,system-ui,sans-serif" font-size="15" fill="#f5f7ff">
+              <rect x="20" y="42" width="180" height="76" rx="18" fill="#121a2e" stroke="#33415f"/><text x="110" y="74" text-anchor="middle" font-weight="800">Quellen</text><text x="110" y="98" text-anchor="middle" fill="#aeb8d3" font-size="13">RSS · Trends · CRM · User</text>
+              <rect x="20" y="222" width="180" height="76" rx="18" fill="#121a2e" stroke="#33415f"/><text x="110" y="254" text-anchor="middle" font-weight="800">Freigabe</text><text x="110" y="278" text-anchor="middle" fill="#aeb8d3" font-size="13">Slack · WhatsApp · Telegram</text>
+              <rect x="280" y="132" width="210" height="96" rx="20" fill="#0e2438" stroke="url(#g1)" stroke-width="2"/><text x="385" y="168" text-anchor="middle" font-weight="900" font-size="19">n8n Orchestrierung</text><text x="385" y="194" text-anchor="middle" fill="#aeb8d3" font-size="13">Scoring · Regeln · Queue · Retry</text>
+              <rect x="565" y="42" width="190" height="76" rx="18" fill="#17142f" stroke="#4b4380"/><text x="660" y="74" text-anchor="middle" font-weight="800">LLM Router</text><text x="660" y="98" text-anchor="middle" fill="#aeb8d3" font-size="13">OpenAI · Claude · Gemini · Ollama</text>
+              <rect x="565" y="222" width="190" height="76" rx="18" fill="#121a2e" stroke="#33415f"/><text x="660" y="254" text-anchor="middle" font-weight="800">Daten & Assets</text><text x="660" y="278" text-anchor="middle" fill="#aeb8d3" font-size="13">DB · Sheets · CRM · Medien</text>
+              <rect x="830" y="42" width="250" height="76" rx="18" fill="#10251f" stroke="#2f6b58"/><text x="955" y="74" text-anchor="middle" font-weight="800">Plattform-APIs</text><text x="955" y="98" text-anchor="middle" fill="#aeb8d3" font-size="13">Publish · Schedule · Status</text>
+              <rect x="830" y="222" width="250" height="76" rx="18" fill="#121a2e" stroke="#33415f"/><text x="955" y="254" text-anchor="middle" font-weight="800">Inbox & Analytics</text><text x="955" y="278" text-anchor="middle" fill="#aeb8d3" font-size="13">Kommentare · DMs · Lernen</text>
+              <path d="M200 80 C240 80 240 158 280 168" fill="none" stroke="#38e1ff" stroke-width="2.5" marker-end="url(#arrow)"/>
+              <path d="M200 260 C240 260 240 202 280 194" fill="none" stroke="#45e6a8" stroke-width="2.5" marker-end="url(#arrow)"/>
+              <path d="M490 158 C525 120 525 92 565 84" fill="none" stroke="#8b7cff" stroke-width="2.5" marker-end="url(#arrow)"/>
+              <path d="M565 104 C525 132 525 172 490 184" fill="none" stroke="#8b7cff" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#arrow)"/>
+              <path d="M490 202 C525 240 525 252 565 258" fill="none" stroke="#ffc857" stroke-width="2.5" marker-end="url(#arrow)"/>
+              <path d="M755 80 H830" fill="none" stroke="#45e6a8" stroke-width="2.5" marker-end="url(#arrow)"/>
+              <path d="M955 118 V222" fill="none" stroke="#38e1ff" stroke-width="2.5" marker-end="url(#arrow)"/>
+              <path d="M830 272 C700 332 430 332 300 232" fill="none" stroke="#ff6ec7" stroke-width="2" stroke-dasharray="7 7" marker-end="url(#arrow)"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid three" style="margin-top:22px">
+        <article class="card"><span class="tag">User-Wahl</span><h3 style="margin-top:14px">LLM, Ton und Risiko pro Kampagne</h3><p>OpenAI für starke Allround-Entwürfe, Claude für lange Texte, Gemini für multimodale Recherche, Ollama lokal für sensible Inhalte. Dazu Tonalität, Sprache, Zielgruppe, verbotene Aussagen und maximales Kostenbudget.</p></article>
+        <article class="card"><span class="tag">Sicherheit</span><h3 style="margin-top:14px">Kein Post ohne Freigabe</h3><p>Entwürfe bleiben in der Queue, bis ein berechtigter Mensch freigibt. Kritische Themen, Preise, Rechtsaussagen und Krisenkommunikation werden immer eskaliert.</p></article>
+        <article class="card"><span class="tag">Lernen</span><h3 style="margin-top:14px">Feedback statt Bauchgefühl</h3><p>Freigabequote, Editieraufwand, Reichweite, Saves, Klicks, Leads und negative Reaktionen fließen in Scoring und Prompt-Vorlagen zurück.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="interaktion">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">User-Interaktion</span><h2>Freigabe dort, wo der Kunde ohnehin arbeitet</h2></div>
+        <p>Buttons sind nur die Oberfläche. Dahinter stehen Berechtigungen, Ablaufzeiten, Audit-Log und eine klare Eskalation, wenn niemand reagiert.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Freigabekanäle">
+        <button class="tab active" data-tab="slack" role="tab" aria-selected="true">Slack</button>
+        <button class="tab" data-tab="whatsapp" role="tab" aria-selected="false">WhatsApp</button>
+        <button class="tab" data-tab="telegram" role="tab" aria-selected="false">Telegram</button>
+        <button class="tab" data-tab="email" role="tab" aria-selected="false">E-Mail / Link</button>
+      </div>
+
+      <div class="tab-panel active" id="panel-slack" role="tabpanel">
+        <div class="grid two">
+          <div class="card"><h3>Slack Buttons und Modal</h3><p>Der Entwurf erscheint im Marketing-Channel oder als DM an die verantwortliche Person. Buttons: <strong>Freigeben</strong>, <strong>Bearbeiten</strong>, <strong>Neu generieren</strong>, <strong>Ablehnen</strong>. „Bearbeiten“ öffnet ein Modal mit Text, CTA, Hashtags, Zielplattformen und geplanter Zeit.</p><ul><li>Rollenprüfung über Slack User ID</li><li>Thread für Rückfragen und Versionen</li><li>Erinnerung und Eskalation nach definierter Zeit</li><li>Audit: Wer hat wann welche Version freigegeben?</li></ul></div>
+          <div class="phone" aria-label="Slack Freigabe Beispiel"><strong>#content-freigabe</strong><div class="bubble"><small>Automation · Entwurf #184 · LinkedIn + Instagram</small><br><br><strong>Hook:</strong> „Ihr Workflow ist grün. Ihre Leads sind trotzdem leer.“<br><br>Variante A, sachlich, 118 Wörter, Bildvorschlag angehängt.<div class="quick"><span>Freigeben</span><span>Bearbeiten</span><span>Neu generieren</span><span>Ablehnen</span></div></div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="panel-whatsapp" role="tabpanel">
+        <div class="grid two">
+          <div class="card"><h3>WhatsApp Buttons und Listen</h3><p>Für Inhaber und kleine Teams: Entwurf als Nachricht mit Bild/Video-Vorschau, danach Reply Buttons oder eine Auswahlliste für Plattform und Zeitpunkt. Freie Antworten wie „kürzer und direkter“ lösen eine neue Variante aus.</p><ul><li>Nur an explizit freigegebene Nummern</li><li>Template-Nachrichten außerhalb des 24-Stunden-Fensters</li><li>Keine Kunden-DMs ohne Opt-in und Rechtsgrundlage</li><li>Bei Ablehnung Grund erfassen: Ton, Fakt, Timing, Risiko</li></ul></div>
+          <div class="phone" aria-label="WhatsApp Freigabe Beispiel"><strong>Content-Freigabe</strong><div class="bubble"><small>Heute · Entwurf #184</small><br><br>Neue Variante für Instagram und LinkedIn ist bereit. Soll ich sie morgen um 09:00 Uhr einplanen?<div class="quick"><span>Ja, freigeben</span><span>Ändern</span><span>Neu generieren</span></div></div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="panel-telegram" role="tabpanel">
+        <div class="grid two">
+          <div class="card"><h3>Telegram Inline Buttons</h3><p>Ein privater Bot sendet Entwürfe an Einzelpersonen oder eine geschlossene Gruppe. Inline Buttons steuern Freigabe, Plattformauswahl, Tonwechsel und Neu-Generierung. Callback-Daten enthalten nur eine interne Entwurfs-ID, keine Secrets.</p><ul><li>Allowlist für Chat- und User-IDs</li><li>Versionshistorie direkt in der Nachricht</li><li>Schnellaktionen für wiederkehrende Formate</li><li>Bot-Token serverseitig und rotierbar</li></ul></div>
+          <div class="phone" aria-label="Telegram Freigabe Beispiel"><strong>Automation Bot</strong><div class="bubble"><small>Entwurf #184 · TikTok Hook + Caption</small><br><br>„3 stille Fehler, die Ihre Automatisierung teuer machen …“<div class="quick"><span>Freigeben</span><span>Ton ändern</span><span>Ablehnen</span></div></div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="panel-email" role="tabpanel">
+        <div class="grid two">
+          <div class="card"><h3>E-Mail und sicherer Freigabe-Link</h3><p>Für Kunden ohne Slack oder WhatsApp Business: E-Mail mit Vorschau und signiertem, zeitlich begrenztem Link. Dort lassen sich Text und Medien bearbeiten, Plattformen auswählen und die Veröffentlichung bestätigen.</p><ul><li>Link läuft ab und ist nur einmal gültig</li><li>Optional Passwort oder Login für sensible Kampagnen</li><li>Änderungen erzeugen eine neue Version</li><li>Keine Freigabe durch bloßes Öffnen der E-Mail</li></ul></div>
+          <div class="phone" aria-label="E-Mail Freigabe Beispiel"><strong>Freigabe erforderlich</strong><div class="bubble"><small>Entwurf #184 · läuft in 24 Stunden ab</small><br><br>Bitte prüfen Sie Text, Bild und geplante Plattformen.<div class="quick"><span>Entwurf öffnen</span><span>Direkt freigeben</span><span>Ablehnen</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="plattformen">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">Plattform-Matrix</span><h2>Alle relevanten Kanäle – ohne falsche API-Versprechen</h2></div>
+        <p>„Automatisierbar“ heißt nicht überall dasselbe. Business-Konto, App Review, Berechtigungen, Kosten, Rate Limits und Plattformregeln entscheiden, was seriös möglich ist.</p>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" style="margin:0" aria-label="Plattformfilter">
+          <button class="filter active" data-filter="all">Alle</button>
+          <button class="filter" data-filter="social">Social Publishing</button>
+          <button class="filter" data-filter="messaging">Messaging</button>
+          <button class="filter" data-filter="community">Community</button>
+          <button class="filter" data-filter="high">Hohe Automatisierung</button>
+        </div>
+        <label class="sr-only" for="platformSearch">Plattform suchen</label>
+        <input class="search" id="platformSearch" type="search" placeholder="Plattform suchen, z. B. TikTok">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Plattform</th><th>Content-Formate</th><th>Publishing / Scheduling</th><th>Interaktion / DMs / Kommentare</th><th>Zugang / API-Hinweis</th><th>Automatisierungsgrad</th></tr></thead>
+          <tbody id="platformRows">
+            <tr data-category="social" data-level="high"><td>Instagram</td><td>Feed, Reels, Stories, Carousel</td><td>Geplante Posts/Reels über Graph API möglich; Format- und Medienregeln beachten</td><td>Kommentare und DMs nur mit passenden Berechtigungen; keine beliebige Kaltansprache</td><td>Business/Creator-Konto, verknüpfte Facebook-Seite, Meta App Review</td><td><span class="badge high">Hoch, mit Freigabe</span></td></tr>
+            <tr data-category="social" data-level="high"><td>Facebook</td><td>Seitenposts, Fotos, Videos, Reels, Events</td><td>Seiten-Publishing und Scheduling über Graph API</td><td>Seitenkommentare; Messenger separat; Gruppen nur eingeschränkt</td><td>Facebook-Seite, App Review und Seitenberechtigungen</td><td><span class="badge high">Hoch für Seiten</span></td></tr>
+            <tr data-category="social" data-level="high"><td>Threads</td><td>Text, Bild, Video, Links, Antworten</td><td>Publishing über Threads API möglich</td><td>Antworten und Insights; DM-Automatisierung nicht wie Instagram</td><td>Threads-Konto, Meta App und Berechtigungen</td><td><span class="badge high">Hoch</span></td></tr>
+            <tr data-category="messaging" data-level="medium"><td>WhatsApp</td><td>Nachrichten, Medien, Listen, Buttons, Kataloge</td><td>Kein normaler Social-Feed; Kampagnen nur als zulässige Business-Nachrichten</td><td>Sehr gut für Service, Freigaben und Opt-in-Kommunikation</td><td>WhatsApp Business Platform, verifizierte Nummer, Templates und 24-Stunden-Fenster</td><td><span class="badge medium">Mittel, regelgebunden</span></td></tr>
+            <tr data-category="messaging" data-level="medium"><td>Messenger</td><td>Text, Medien, Buttons, Quick Replies</td><td>Kein Feed-Publishing; Bot- und Service-Kommunikation</td><td>DMs und Kommentare über Facebook-Seite möglich</td><td>Meta App Review, Seitenzugriff, Messaging-Policies und Zeitfenster</td><td><span class="badge medium">Mittel</span></td></tr>
+            <tr data-category="social" data-level="medium"><td>TikTok</td><td>Vertikale Videos, Foto-Posts, Captions</td><td>Content Posting API; ohne Audit oft nur eingeschränkt oder privat</td><td>Kommentar- und Creator-Daten nur mit passenden Scopes; DMs stark eingeschränkt</td><td>Entwickler-App, OAuth, Audit für öffentliche Posts</td><td><span class="badge medium">Mittel</span></td></tr>
+            <tr data-category="social" data-level="high"><td>YouTube</td><td>Videos, Shorts, Thumbnails, Playlists, Community begrenzt</td><td>Upload und Scheduling über Data API; Quota beachten</td><td>Kommentare moderieren/beantworten; keine klassischen DMs</td><td>Google OAuth, API-Quota, ggf. Audit für unverifizierte Upload-Apps</td><td><span class="badge high">Hoch, mit Quota</span></td></tr>
+            <tr data-category="social" data-level="medium"><td>LinkedIn</td><td>Unternehmensposts, Artikel, Dokumente, Video</td><td>Organisations-Publishing mit Partner-Berechtigungen; persönliche Profile eingeschränkt</td><td>Kommentare/Reaktionen je nach Berechtigung; DMs nicht frei automatisierbar</td><td>LinkedIn App, Organisationsadmin, Marketing-/Community-API-Freigabe</td><td><span class="badge medium">Mittel</span></td></tr>
+            <tr data-category="social" data-level="medium"><td>X</td><td>Posts, Threads, Bilder, Video, Polls</td><td>Posting über API möglich, aber kosten- und limitabhängig</td><td>Replies, Mentions und DMs je nach API-Zugang</td><td>Entwicklerkonto und bezahlte API-Stufen; Regeln gegen Spam beachten</td><td><span class="badge medium">Mittel, kostenabhängig</span></td></tr>
+            <tr data-category="social" data-level="high"><td>Pinterest</td><td>Pins, Idea Pins/Video, Boards, Links</td><td>Pin-Erstellung und Scheduling über API möglich</td><td>Kommentare und Nachrichten nur begrenzt</td><td>Business-Konto, Pinterest App und API-Freigabe</td><td><span class="badge high">Hoch für Pins</span></td></tr>
+            <tr data-category="community" data-level="medium"><td>Reddit</td><td>Text-/Link-Posts, Kommentare, Subreddit-Content</td><td>Posten über API möglich, aber Subreddit-Regeln und Anti-Spam sind entscheidend</td><td>Kommentare, Modmail und Nachrichten mit OAuth</td><td>Reddit App, OAuth, API-Bedingungen und Community-Freigabe</td><td><span class="badge medium">Mittel, communitysensibel</span></td></tr>
+            <tr data-category="messaging community" data-level="high"><td>Telegram</td><td>Channel-Posts, Gruppen, Medien, Polls, Bot-Menüs</td><td>Sehr gut über Bot API; Scheduling durch eigene Queue</td><td>Inline Buttons, Gruppen, Support-Bot; User muss Bot zuerst starten</td><td>Bot-Token, Adminrechte im Channel/der Gruppe</td><td><span class="badge high">Hoch</span></td></tr>
+            <tr data-category="community messaging" data-level="high"><td>Discord</td><td>Channel-Posts, Embeds, Threads, Events, Medien</td><td>Bot/Webhook-Publishing und Scheduling sehr gut möglich</td><td>Reaktionen, Threads, DMs nur mit Bot-Beziehung und Berechtigungen</td><td>Discord App/Bot, Serverrechte, Gateway Intents ggf. Freigabe</td><td><span class="badge high">Hoch</span></td></tr>
+            <tr data-category="messaging community" data-level="high"><td>Slack</td><td>Channel-Nachrichten, Threads, Modals, Canvas/Links</td><td>Interne Kommunikation und Freigaben, kein öffentliches Social Publishing</td><td>Buttons, Modals, DMs, Reaktionen, Eskalationen</td><td>Slack App, OAuth Scopes, Workspace-Admin-Freigabe möglich</td><td><span class="badge high">Hoch intern</span></td></tr>
+            <tr data-category="social" data-level="high"><td>Bluesky</td><td>Posts, Threads, Bilder, Links, Antworten</td><td>Publishing über AT Protocol möglich</td><td>Replies, Mentions, Listen; DMs je nach Client/API-Stand</td><td>Konto, App Password oder OAuth, Rate Limits</td><td><span class="badge high">Hoch</span></td></tr>
+            <tr data-category="social community" data-level="high"><td>Mastodon</td><td>Posts, Medien, Polls, Threads</td><td>Scheduling und Publishing über Instanz-API</td><td>Replies, Mentions, Direktnachrichten innerhalb der Regeln</td><td>Instanzkonto und OAuth; Regeln unterscheiden sich je Instanz</td><td><span class="badge high">Hoch, instanzabhängig</span></td></tr>
+            <tr data-category="social community" data-level="low"><td>Twitch</td><td>Live-Streams, Clips, Schedule, Chat, Panels</td><td>Stream-Metadaten/Schedule und Clips über API; kein allgemeiner VOD-Upload wie YouTube</td><td>Chat, EventSub, Moderation und Alerts gut automatisierbar</td><td>Twitch App, OAuth Scopes, Kanalberechtigungen</td><td><span class="badge low">Teilweise</span></td></tr>
+            <tr data-category="social" data-level="low"><td>Snapchat</td><td>Stories, Spotlight, Ads, AR-Formate</td><td>Organisches Publishing stark eingeschränkt; Werbung über Marketing API</td><td>DMs und Kommentare nicht frei für Automatisierung verfügbar</td><td>Business-/Marketing-Zugang, Partner- und Kampagnenfreigaben</td><td><span class="badge low">Niedrig organisch</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="platformCount" aria-live="polite" style="color:var(--muted)"></p>
+      <div class="callout"><strong>Ehrliche Grenze:</strong> Keine seriöse Automatisierung umgeht App Reviews, Business-Konten, Opt-ins oder Plattformregeln. Wo eine offizielle API fehlt oder eingeschränkt ist, wird der Schritt als manuelle Freigabe, Export oder Reminder gebaut – nicht als heimliches Browser-Scraping.</div>
+    </div>
+  </section>
+
+  <section id="architektur">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">Technische Architektur</span><h2>Gebaut wie ein Produktionssystem, nicht wie ein Demo-Flow</h2></div>
+        <p>n8n orchestriert. Datenbank, Queue, Regeln und Tests verhindern, dass ein einzelner API-Fehler Daten verliert oder doppelt veröffentlicht.</p>
+      </div>
+      <div class="grid four">
+        <article class="card"><span class="tag">Orchestrierung</span><h3 style="margin-top:14px">n8n + Webhooks</h3><p>Trigger aus Formularen, Slack, WhatsApp, Telegram, RSS, CRM und Zeitplänen. Jeder Eingang wird validiert und mit einer stabilen Vorgangs-ID versehen.</p></article>
+        <article class="card"><span class="tag">Zuverlässigkeit</span><h3 style="margin-top:14px">Queue, Retry, Idempotenz</h3><p>Jobs besitzen Status, Versuchszähler und Idempotency Key. Retries mit Backoff verhindern Doppelposts; Dead-Letter-Queue macht endgültige Fehler sichtbar.</p></article>
+        <article class="card"><span class="tag">Daten</span><h3 style="margin-top:14px">DB, Sheets oder CRM</h3><p>Entwürfe, Versionen, Freigaben, Plattform-IDs und Analytics werden nachvollziehbar gespeichert. Sheets eignet sich für kleine Teams, eine Datenbank für Produktion.</p></article>
+        <article class="card"><span class="tag">LLM Router</span><h3 style="margin-top:14px">Modellwahl und Kostenkontrolle</h3><p>OpenAI, Claude, Gemini oder Ollama pro Aufgabe. Token-Budget, Prompt-Versionen, Fallback-Modell und Kosten pro Entwurf werden protokolliert.</p></article>
+        <article class="card"><span class="tag">Security</span><h3 style="margin-top:14px">Token-Sicherheit</h3><p>Secrets nur serverseitig in n8n Credentials oder Secret Manager. Keine Tokens in Prompts, Chats oder Workflow-Exports. Rollen und Allowlisten für Freigaben.</p></article>
+        <article class="card"><span class="tag">DSGVO</span><h3 style="margin-top:14px">Datenminimierung</h3><p>Zweckbindung, Löschfristen, Opt-in-Nachweise, AV-Verträge und regionale Verarbeitung prüfen. Lokales Ollama ist eine Option für sensible Inhalte.</p></article>
+        <article class="card"><span class="tag">Monitoring</span><h3 style="margin-top:14px">Logging und Fehleralarme</h3><p>Strukturierte Logs, Ausführungs-IDs, Health Checks und Alerts via Slack, Telegram oder E-Mail. Stille Fehler gelten als Bug, nicht als Erfolg.</p></article>
+        <article class="card"><span class="tag">Qualität</span><h3 style="margin-top:14px">Tests vor Übergabe</h3><p>Beispiel-Payloads für Normalfall, Duplikat, falsche Daten, Rate Limit und API-Ausfall. Akzeptanzkriterien werden vor dem Bau festgelegt.</p></article>
+      </div>
+
+      <div class="grid two" style="margin-top:22px">
+        <article class="card">
+          <h3>Weitere sinnvolle Automatisierungsideen</h3>
+          <ul>
+            <li><strong>Content-Recycling:</strong> Blogartikel wird zu LinkedIn-Post, Reel-Skript, Thread und Newsletter-Absatz.</li>
+            <li><strong>Review-zu-Content:</strong> Positive Bewertungen werden nach Freigabe als Social Proof aufbereitet.</li>
+            <li><strong>Produkt-Launch:</strong> Release Notes erzeugen Ankündigungen, FAQ und Support-Antworten.</li>
+            <li><strong>Community-Fragen:</strong> Wiederkehrende Fragen werden erkannt und als Content-Ideen vorgeschlagen.</li>
+            <li><strong>Krisenmodus:</strong> Geplante Posts pausieren automatisch, wenn ein kritisches Thema eskaliert.</li>
+            <li><strong>Lead-Übergabe:</strong> Kaufabsicht in Kommentaren/DMs wird mit Einwilligung an CRM und Sales übergeben.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Was bewusst nicht automatisiert wird</h3>
+          <ul>
+            <li>Keine Fake-Accounts, gekauften Follower oder künstlichen Kommentare.</li>
+            <li>Keine Umgehung von API-Limits, App Reviews oder Plattformregeln.</li>
+            <li>Keine medizinischen, rechtlichen oder finanziellen Aussagen ohne Fachprüfung.</li>
+            <li>Keine vollautomatischen Antworten auf Beschwerden, Krisen oder sensible DMs.</li>
+            <li>Kein Scraping privater Daten und keine Kaltansprache ohne Rechtsgrundlage.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="pakete">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">Pakete</span><h2>Klein anfangen, messbar erweitern</h2></div>
+        <p>Debug-Pakete sind bewusst eng geschnitten. Die Social-Pipeline ist ein größeres Projekt, weil Plattformzugänge, Freigabeprozess und Datenmodell sauber eingerichtet werden müssen.</p>
+      </div>
+      <div class="grid three">
+        <article class="card price"><span class="tag">Basic</span><div class="amount">50 <span>USD</span></div><h3>Diagnose + kleiner Fix</h3><ul><li>Ein bestehender Workflow</li><li>Fehler mit Beispiel-Payload reproduzieren</li><li>Ursache schriftlich erklären</li><li>Einen kleinen Mapping-, Webhook- oder API-Fehler beheben</li></ul></article>
+        <article class="card price featured"><span class="tag">Standard</span><div class="amount">150 <span>USD</span></div><h3>Workflow-Reparatur</h3><ul><li>Ein Workflow Ende-zu-Ende repariert</li><li>Validierung und Fehlerbehandlung</li><li>Duplikat- oder Falschdaten-Schutz</li><li>Akzeptanztests und Übergabenotizen</li></ul></article>
+        <article class="card price"><span class="tag">Premium</span><div class="amount">300 <span>USD</span></div><h3>Neuaufbau oder Migration</h3><ul><li>Ein Zapier-/Make-Workflow nach n8n migriert oder neu gebaut</li><li>Pagination, Retry, Checkpoint und Alarme</li><li>Dokumentation und Test-Payloads</li><li>14 Tage Bugfix-Support für den gelieferten Workflow</li></ul></article>
+      </div>
+      <div class="card" style="margin-top:22px;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center">
+        <div><span class="tag">Größeres Projekt</span><h3 style="margin-top:14px">Social Content Pipeline</h3><p>Ideenerfassung, Scoring, LLM-Router, Varianten, Freigabe via Slack/WhatsApp/Telegram/E-Mail, plattformspezifische Anpassung, Publishing-Queue, Inbox-Triage und Analytics. Umfang und Preis hängen von Plattformen, vorhandenen Konten, API-Freigaben und Medienformaten ab.</p></div>
+        <div><p><strong>Typischer Start:</strong> ein Kanal für Freigaben, zwei bis drei Publishing-Plattformen, ein LLM, klare Regeln und ein 14-Tage-Test mit echten Entwürfen.</p><a class="btn primary" href="#faq">Grenzen und FAQ lesen</a></div>
+      </div>
+      <p style="color:var(--muted)">Details zum Debug-Angebot: <a href="../docs/service-offer.md">Service Offer</a> · Technische Beispiele: <a href="../README.md">Repository-Übersicht</a></p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">FAQ</span><h2>Ehrliche Antworten vor dem Start</h2></div>
+        <p>Automatisierung spart Zeit, wenn Regeln, Zugänge und Verantwortung klar sind. Diese Punkte werden vor dem Bau geprüft.</p>
+      </div>
+      <details><summary>Kann wirklich auf allen Plattformen automatisch gepostet werden?</summary><p>Nein, nicht uneingeschränkt. Instagram, Facebook, Threads, YouTube, Pinterest, Telegram, Discord, Bluesky und Mastodon sind vergleichsweise gut automatisierbar. TikTok, LinkedIn, X und Reddit hängen stärker von Audit, Partnerrechten, Kosten oder Community-Regeln ab. WhatsApp und Messenger sind Messaging-Kanäle, keine freien Social Feeds. Snapchat und Twitch sind organisch nur teilweise automatisierbar.</p></details>
+      <details><summary>Brauche ich Business-Konten und App-Freigaben?</summary><p>Für viele Meta-, LinkedIn-, TikTok- und Pinterest-Funktionen ja. Ohne passende Konten und Berechtigungen kann ein Workflow vorbereitet und getestet, aber nicht seriös in Produktion genommen werden.</p></details>
+      <details><summary>Welches LLM ist das beste?</summary><p>Das hängt von Aufgabe, Sprache, Datenschutz und Budget ab. Die Pipeline kann OpenAI, Claude, Gemini und lokales Ollama über einen Router nutzen. Entscheidend sind Prompt-Versionen, Beispiele, Qualitätsprüfung und Kosten pro freigegebenem Entwurf.</p></details>
+      <details><summary>Kann der Kunde Ton und Inhalt selbst steuern?</summary><p>Ja. Pro Marke oder Kampagne werden Zielgruppe, Tonalität, Sprache, Beispiele, verbotene Aussagen, CTA-Regeln und Eskalationskriterien hinterlegt. Jede Variante kann bearbeitet, neu generiert oder abgelehnt werden.</p></details>
+      <details><summary>Was passiert bei Kommentaren und DMs?</summary><p>Das System kann klassifizieren, Prioritäten setzen und Antwortentwürfe erstellen. Beschwerden, Kaufabsicht, sensible Daten und Krisen werden an Menschen eskaliert. Automatische Antworten nur dort, wo Plattformregeln und Einwilligung es erlauben.</p></details>
+      <details><summary>Wie werden Doppelposts und Datenverlust verhindert?</summary><p>Durch Vorgangs-IDs, Idempotency Keys, Statusmaschine, Queue, Retry mit Backoff, Plattform-Post-IDs als Nachweis und Alarme bei endgültigen Fehlern. Ein Workflow gilt erst als erfolgreich, wenn das Zielsystem den Erfolg bestätigt.</p></details>
+      <details><summary>Ist das DSGVO-konform?</summary><p>Die Architektur kann DSGVO-freundlich gebaut werden, ist aber nicht automatisch rechtskonform. Zweck, Rechtsgrundlage, Opt-ins, AV-Verträge, Speicherorte, Löschfristen und LLM-Anbieter müssen für den konkreten Kunden geprüft werden.</p></details>
+      <details><summary>Was wird für einen Debug-Auftrag benötigt?</summary><p>Exportierter Workflow oder Zugang zu einer Testumgebung, ein fehlschlagendes Beispiel, erwartetes Ergebnis und ein Testkonto im Zielsystem. Keine Produktionspasswörter im Chat.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap">
+    <span>n8n Workflow Debug & Social Content Automation</span>
+    <span><a href="../README.md">Beispiele</a> · <a href="../docs/service-offer.md">Angebot</a> · <a href="#top">Nach oben</a></span>
+  </div>
+</footer>
+
+<script>
+  const stepData = [
+    {
+      title: "1. Idee und Trend erfassen",
+      text: "Quellen werden nicht wahllos gescraped. Erlaubte Feeds, eigene Inhalte, Produkt-Updates, Community-Fragen und manuelle Eingaben landen in einer Ideen-Inbox.",
+      bullets: ["RSS, Newsletter, Blog, Changelog und CRM-Signale", "Manuelle Idee per Slack, WhatsApp, Telegram oder Formular", "Quelle, Zeitpunkt, Zielgruppe und Rechte am Ausgangsmaterial speichern"]
+    },
+    {
+      title: "2. Auswahl und Scoring",
+      text: "Jede Idee erhält eine nachvollziehbare Bewertung. So entscheidet nicht der lauteste Trend, sondern Relevanz, Markenfit und Risiko.",
+      bullets: ["Relevanz, Neuheit, Zielgruppenfit und erwarteter Aufwand", "Risiko-Check für Fakten, Preise, Recht, Politik und Krisen", "Duplikate und bereits veröffentlichte Themen erkennen"]
+    },
+    {
+      title: "3. LLM und Tonalität wählen",
+      text: "Der User oder die Kampagnenregel wählt Modell, Sprache, Ton, Länge und Budget. Sensible Inhalte können lokal über Ollama laufen.",
+      bullets: ["OpenAI, Claude, Gemini oder Ollama lokal", "Tonprofile: sachlich, direkt, humorvoll, Premium, erklärend", "Kostenlimit, Fallback-Modell und Prompt-Version protokollieren"]
+    },
+    {
+      title: "4. Text-, Bild- und Video-Varianten erzeugen",
+      text: "Das System erstellt mehrere prüfbare Varianten statt eines einzigen Entwurfs. Fakten und Quellen bleiben sichtbar.",
+      bullets: ["Hooks, Captions, Threads, Skripte und CTAs", "Bildprompts, Carousel-Struktur und Video-Szenenplan", "Alt-Texte, Untertitel und Barrierefreiheit mitdenken"]
+    },
+    {
+      title: "5. Menschliche Freigabe",
+      text: "Ein berechtigter Mensch entscheidet in Slack, WhatsApp, Telegram oder per sicherem Link. Ohne Freigabe wird nichts veröffentlicht.",
+      bullets: ["Freigeben, Bearbeiten, Neu generieren oder Ablehnen", "Ablehnungsgrund als Lernsignal speichern", "Erinnerung und Eskalation, wenn niemand reagiert"]
+    },
+    {
+      title: "6. Plattformspezifische Anpassung",
+      text: "Aus einem freigegebenen Kern entstehen passende Varianten für jede Plattform, statt denselben Text überall zu kopieren.",
+      bullets: ["Zeichenlänge, Format, Hashtags, Mentions und Linkregeln", "Video-Seitenverhältnis, Thumbnail, Untertitel und Cover", "Plattformspezifische Risiken und verbotene Inhalte prüfen"]
+    },
+    {
+      title: "7. Publishing und Scheduling",
+      text: "Eine Queue veröffentlicht zum geplanten Zeitpunkt und speichert die Plattform-Post-ID als Nachweis.",
+      bullets: ["Retry mit Backoff bei temporären API-Fehlern", "Idempotency Key gegen Doppelposts", "Fehleralarm und manueller Fallback bei API-Grenzen"]
+    },
+    {
+      title: "8. Kommentare und DMs bearbeiten",
+      text: "Eingehende Reaktionen werden klassifiziert. Einfache Fragen erhalten Entwürfe, sensible Fälle gehen direkt an Menschen.",
+      bullets: ["Frage, Lob, Beschwerde, Kaufabsicht, Spam oder Krise", "Antwortentwurf mit Kontext und Tonprofil", "CRM-Übergabe nur mit Einwilligung und klarem Zweck"]
+    },
+    {
+      title: "9. Analytics und Lernen",
+      text: "Das System misst nicht nur Reichweite, sondern auch Freigabequote, Editieraufwand und geschäftliche Wirkung.",
+      bullets: ["Views, Saves, Klicks, Leads, negative Reaktionen", "Welche Hooks, Formate und Zeiten funktionieren?", "Scoring und Prompt-Vorlagen kontrolliert verbessern"]
+    }
+  ];
+
+  const detail = document.getElementById('stepDetail');
+  const stepButtons = [...document.querySelectorAll('.step')];
+  function showStep(index) {
+    const item = stepData[index];
+    stepButtons.forEach((button, i) => {
+      button.classList.toggle('active', i === index);
+      button.setAttribute('aria-selected', String(i === index));
+    });
+    detail.innerHTML = `<div><span class="tag">Workflow-Schritt ${index + 1} von 9</span><h3 style="margin-top:14px">${item.title}</h3><p>${item.text}</p></div><ul>${item.bullets.map(b => `<li>${b}</li>`).join('')}</ul>`;
+  }
+  stepButtons.forEach(button => button.addEventListener('click', () => showStep(Number(button.dataset.step))));
+  showStep(0);
+
+  const tabs = [...document.querySelectorAll('.tab')];
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(item => {
+      item.classList.toggle('active', item === tab);
+      item.setAttribute('aria-selected', String(item === tab));
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === `panel-${tab.dataset.tab}`));
+  }));
+
+  const rows = [...document.querySelectorAll('#platformRows tr')];
+  const filters = [...document.querySelectorAll('.filter')];
+  const search = document.getElementById('platformSearch');
+  const count = document.getElementById('platformCount');
+  let activeFilter = 'all';
+
+  function applyPlatformFilter() {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    rows.forEach(row => {
+      const categoryMatch = activeFilter === 'all' || row.dataset.category.split(' ').includes(activeFilter) || (activeFilter === 'high' && row.dataset.level === 'high');
+      const searchMatch = !query || row.textContent.toLowerCase().includes(query);
+      const show = categoryMatch && searchMatch;
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    count.textContent = `${visible} von ${rows.length} Plattformen werden angezeigt.`;
+  }
+  filters.forEach(button => button.addEventListener('click', () => {
+    activeFilter = button.dataset.filter;
+    filters.forEach(item => item.classList.toggle('active', item === button));
+    applyPlatformFilter();
+  }));
+  search.addEventListener('input', applyPlatformFilter);
+  applyPlatformFilter();
+</script>
+</body>
+</html>

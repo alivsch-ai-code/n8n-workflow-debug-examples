@@ -1,0 +1,37 @@
+{
+  "page_1": {
+    "items": [
+      {
+        "id": 1
+      },
+      {
+        "id": 2
+      }
+    ],
+    "next_cursor": "page-2",
+    "status": 200
+  },
+  "page_2_rate_limited": {
+    "items": [],
+    "next_cursor": "page-2",
+    "status": 429
+  },
+  "page_2_retry": {
+    "items": [
+      {
+        "id": 3
+      }
+    ],
+    "next_cursor": "page-3",
+    "status": 200
+  },
+  "page_3": {
+    "items": [
+      {
+        "id": 4
+      }
+    ],
+    "next_cursor": null,
+    "status": 200
+  }
+}
